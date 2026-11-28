@@ -53,7 +53,7 @@ export async function getCurrentUser() {
 
   const session = await prisma.session.findUnique({
     where: { tokenHash: hashToken(token), expiresAt: { gt: new Date() } },
-    select: { user: { select: { id: true, name: true, role: true } } },
+    select: { user: { select: { id: true, name: true, surname: true, role: true } } },
   });
 
   return session?.user ?? null;
