@@ -12,9 +12,65 @@ datasource db {
   provider = "mysql"
 }
 
+enum Role {
+  OWNER
+  ACCOUNTANT
+  WAREHOUSE
+  SALESPERSON
+}
+
 model User {
-  id        Int      @id @default(autoincrement())
-  name      String
-  email     String   @unique
-  createdAt DateTime @default(now())
+  id           Int       @id @default(autoincrement())
+  name         String
+  surname      String
+  email        String    @unique
+  role         Role
+  passwordHash String
+  createdAt    DateTime  @default(now())
+  sessions     Session[]
+}
+
+model Session {
+  tokenHash String   @id @db.Char(64)
+  userId    Int
+  expiresAt DateTime
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+enum RequestedStaffRole {
+  ACCOUNTANT
+  WAREHOUSE
+  SALESPERSON
+}
+
+model SignupRequest {
+  id            Int                @id @default(autoincrement())
+  name          String
+  surname       String
+  email         String             @unique
+  passwordHash  String?
+  requestedRole RequestedStaffRole
+  status        Int                @default(0) @map("Status") @db.TinyInt
+  createdAt     DateTime           @default(now())
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+}
+
+model AuditLog {
+  id         Int         @id @default(autoincrement())
+  actorId    Int?
+  actorName  String
+  action     AuditAction
+  targetType String
+  targetId   Int
+  createdAt  DateTime    @default(now())
+
+  @@index([targetType, targetId, createdAt])
 }
