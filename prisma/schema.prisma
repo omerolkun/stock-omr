@@ -20,14 +20,17 @@ enum Role {
 }
 
 model User {
-  id           Int       @id @default(autoincrement())
-  name         String
-  surname      String
-  email        String    @unique
-  role         Role
-  passwordHash String
-  createdAt    DateTime  @default(now())
-  sessions     Session[]
+  id                       Int               @id @default(autoincrement())
+  name                     String
+  surname                  String
+  email                    String            @unique
+  role                     Role
+  passwordHash             String
+  createdAt                DateTime          @default(now())
+  sessions                 Session[]
+  assignedCariAccounts     Cari[]
+  cariTransactions         CariTransaction[]
+  cariTransactionDecisions CariTransaction[] @relation("CariTransactionDecision")
 }
 
 model Session {
@@ -73,4 +76,78 @@ model AuditLog {
   createdAt  DateTime    @default(now())
 
   @@index([targetType, targetId, createdAt])
+}
+
+enum CariType {
+  CLIENT
+  SUPPLIER
+}
+
+model Cari {
+  id            Int      @id @default(autoincrement())
+  code          String   @unique
+  type          CariType
+  name          String
+  taxId         String?  @db.VarChar(11)
+  taxOffice     String?
+  email         String?
+  phone         String?
+  city          String?
+  district      String?
+  currency      String   @default("TRY") @db.Char(3)
+  /// Customer risk limit in the account currency. Null means no limit.
+  riskLimit     Decimal? @db.Decimal(19, 4)
+  isActive      Boolean  @default(true)
+  salesPersonId Int?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  /// Assignment must be restricted to users with the SALESPERSON role.
+  salesPerson  User?             @relation(fields: [salesPersonId], references: [id], onDelete: SetNull)
+  transactions CariTransaction[]
+
+  @@index([type, name])
+  @@index([salesPersonId])
+}
+
+enum CariTransactionType {
+  PAYMENT
+  OPENING_BALANCE
+  INVOICE
+  CREDIT_NOTE
+  ADJUSTMENT
+}
+
+enum CariTransactionDirection {
+  DEBIT
+  CREDIT
+}
+
+enum CariTransactionApproval {
+  NOT_REQUIRED
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model CariTransaction {
+  id              Int                      @id @default(autoincrement())
+  cariCode        String
+  transactionType CariTransactionType
+  currency        String                   @db.Char(3)
+  createdAt       DateTime                 @default(now())
+  salesPersonId   Int?
+  amount          Decimal                  @db.Decimal(19, 4)
+  direction       CariTransactionDirection
+  approvalStatus  CariTransactionApproval  @default(NOT_REQUIRED)
+  decidedById     Int?
+  decidedAt       DateTime?
+
+  cari        Cari  @relation(fields: [cariCode], references: [code], onDelete: Restrict, onUpdate: Cascade)
+  /// Assignment must be restricted to users with the SALESPERSON role.
+  salesPerson User? @relation(fields: [salesPersonId], references: [id], onDelete: SetNull)
+  decidedBy   User? @relation("CariTransactionDecision", fields: [decidedById], references: [id], onDelete: Restrict)
+
+  @@index([cariCode, createdAt])
+  @@index([salesPersonId])
 }
