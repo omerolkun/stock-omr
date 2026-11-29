@@ -20,17 +20,18 @@ enum Role {
 }
 
 model User {
-  id                       Int               @id @default(autoincrement())
+  id                       Int                        @id @default(autoincrement())
   name                     String
   surname                  String
-  email                    String            @unique
+  email                    String                     @unique
   role                     Role
   passwordHash             String
-  createdAt                DateTime          @default(now())
+  createdAt                DateTime                   @default(now())
   sessions                 Session[]
   assignedCariAccounts     Cari[]
   cariTransactions         CariTransaction[]
-  cariTransactionDecisions CariTransaction[] @relation("CariTransactionDecision")
+  cariTransactionDecisions CariTransaction[]          @relation("CariTransactionDecision")
+  warehouseTransfers       WarehouseProductTransfer[]
 }
 
 model Session {
@@ -158,4 +159,50 @@ model CariTransaction {
 
   @@index([cariCode, createdAt])
   @@index([salesPersonId])
+}
+
+model Product {
+  id        Int     @id @default(autoincrement())
+  brand     String
+  /// Kilograms per bag.
+  bagVolume Decimal @db.Decimal(10, 3)
+
+  stock     WarehouseStock[]
+  transfers WarehouseProductTransfer[]
+}
+
+model Warehouse {
+  id   Int    @id @default(autoincrement())
+  name String @unique
+
+  stock             WarehouseStock[]
+  outgoingTransfers WarehouseProductTransfer[] @relation("TransferSource")
+  incomingTransfers WarehouseProductTransfer[] @relation("TransferDestination")
+}
+
+model WarehouseStock {
+  warehouseId    Int
+  productId      Int
+  count          Int  @default(0)
+  thresholdCount Int?
+
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  product   Product   @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@id([warehouseId, productId])
+}
+
+model WarehouseProductTransfer {
+  id            Int      @id @default(autoincrement())
+  sourceId      Int
+  destinationId Int
+  productId     Int
+  count         Int
+  recordedAt    DateTime @default(now())
+  recordedById  Int
+
+  source      Warehouse @relation("TransferSource", fields: [sourceId], references: [id], onDelete: Restrict)
+  destination Warehouse @relation("TransferDestination", fields: [destinationId], references: [id], onDelete: Restrict)
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Restrict)
+  recordedBy  User      @relation(fields: [recordedById], references: [id], onDelete: Restrict)
 }
