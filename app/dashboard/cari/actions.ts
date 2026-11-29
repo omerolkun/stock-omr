@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { CariType, Prisma } from "@/generated/prisma/client";
+import { CariCurrency, CariType, Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireSameOrigin } from "@/lib/request-origin";
 import { getCurrentUser } from "@/lib/session";
@@ -23,7 +23,8 @@ export async function createCari(formData: FormData) {
   const code = read("code");
   const name = read("name");
   const type = Object.values(CariType).find((value) => value === read("type"));
-  const currency = read("currency").toUpperCase();
+  const currencyInput = read("currency");
+  const currency = Object.values(CariCurrency).find((value) => value === currencyInput);
   const riskLimit = read("riskLimit").replace(",", ".");
   const taxId = read("taxId");
   const details = {
@@ -34,7 +35,7 @@ export async function createCari(formData: FormData) {
     district: read("district"),
   };
 
-  if (!code || !name || !type || !/^[A-Z]{3}$/.test(currency) ||
+  if (!code || !name || !type || !currency ||
       [code, name, ...Object.values(details)].some((value) => value.length > 191) ||
       (taxId && !/^\d{10,11}$/.test(taxId)) ||
       (details.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email)) ||

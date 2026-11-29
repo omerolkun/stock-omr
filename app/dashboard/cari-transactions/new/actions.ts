@@ -9,9 +9,11 @@ import {
   CariType,
   Prisma,
 } from "@/generated/prisma/client";
+import { convertEuroToTry } from "@/lib/eur-conversion";
 import { prisma } from "@/lib/prisma";
 import { requireSameOrigin } from "@/lib/request-origin";
 import { getCurrentUser } from "@/lib/session";
+import { getTcmbEuroRate } from "@/lib/tcmb";
 
 const pagePath = "/dashboard/cari-transactions/new";
 
@@ -41,10 +43,33 @@ export async function createCariTransaction(formData: FormData) {
   const amount = new Prisma.Decimal(amountText);
   if (!amount.gt(0)) redirect(`${pagePath}?error=amount`);
 
+  const selectedAccount = await prisma.cari.findFirst({
+    where: { id: accountId, salesPersonId: user.id, isActive: true },
+    select: { currency: true },
+  });
+  if (!selectedAccount) redirect(`${pagePath}?error=account`);
+
+  const quote = selectedAccount.currency === "EUR"
+    ? await getTcmbEuroRate().catch((error: unknown) => {
+        console.error("Could not load the TCMB EUR rate for saving", error);
+        return null;
+      })
+    : null;
+  if (selectedAccount.currency === "EUR" && !quote) {
+    redirect(`${pagePath}?error=exchange-rate`);
+  }
+
+  const conversion = quote ? {
+    exchangeRate: new Prisma.Decimal(quote.rate),
+    exchangeRateDate: new Date(`${quote.publishedOn}T00:00:00Z`),
+    amountTry: new Prisma.Decimal(convertEuroToTry(amountText, quote.rate)),
+  } : {};
+
   const status = await prisma.$transaction(async (tx) => {
     const [lockedAccount] = await tx.$queryRaw<{ id: number }[]>`
       SELECT id FROM Cari
       WHERE id = ${accountId} AND salesPersonId = ${user.id} AND isActive = TRUE
+        AND currency = ${selectedAccount.currency}
       FOR UPDATE
     `;
     if (!lockedAccount) return null;
@@ -83,6 +108,7 @@ export async function createCariTransaction(formData: FormData) {
         amount,
         direction,
         approvalStatus: requiresApproval ? "PENDING" : "NOT_REQUIRED",
+        ...conversion,
       },
       select: { approvalStatus: true },
     });
@@ -90,6 +116,7 @@ export async function createCariTransaction(formData: FormData) {
 
   if (!status) redirect(`${pagePath}?error=account`);
   const pending = status.approvalStatus === CariTransactionApproval.PENDING;
+  revalidatePath(pagePath);
   if (pending) revalidatePath("/dashboard/cari-transactions/approvals");
   redirect(`${pagePath}?status=${pending ? "pending" : "created"}`);
 }

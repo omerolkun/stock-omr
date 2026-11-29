@@ -2,6 +2,7 @@ import "server-only";
 
 import { createHash, randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
 
 const cookieName = process.env.NODE_ENV === "production" ? "__Host-voqa-session" : "voqa-session";
@@ -51,6 +52,7 @@ export async function getCurrentUser() {
   const token = (await cookies()).get(cookieName)?.value;
   if (!token || !/^[a-f0-9]{64}$/.test(token)) return null;
 
+  await connection();
   const session = await prisma.session.findUnique({
     where: { tokenHash: hashToken(token), expiresAt: { gt: new Date() } },
     select: { user: { select: { id: true, name: true, surname: true, role: true } } },

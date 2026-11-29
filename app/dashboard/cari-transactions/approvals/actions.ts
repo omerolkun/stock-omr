@@ -49,5 +49,6 @@ export async function reviewCariTransaction(formData: FormData) {
 
   revalidatePath(approvalsPath);
   if (!updated) redirect(`${approvalsPath}?error=missing`);
+  revalidatePath("/dashboard/cari-transactions/new");
   redirect(`${approvalsPath}?status=${approved ? "approved" : "rejected"}`);
 }

@@ -52,7 +52,10 @@ async function CariPageContent({ searchParams }: CariPageProps) {
         </label>
         <label>
           Para birimi
-          <input name="currency" required defaultValue="TRY" maxLength={3} pattern="[A-Za-z]{3}" className={inputClass} />
+          <select name="currency" required defaultValue="TRY" className={inputClass}>
+            <option value="TRY">TRY</option>
+            <option value="EUR">EUR</option>
+          </select>
         </label>
         <label>
           Risk limiti

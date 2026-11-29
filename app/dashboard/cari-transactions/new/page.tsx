@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
 import { AccountCurrencyFields } from "./account-currency-fields";
 import { createCariTransaction } from "./actions";
+import { TransactionRecordsTable } from "./transaction-records-table";
 import { TransactionTypeFields } from "./transaction-type-fields";
 
 type PageParams = {
@@ -31,6 +32,7 @@ async function TransactionForm({ searchParams }: PageParams) {
     error === "type" ? "Geçerli bir hareket türü seçin." :
     error === "direction" ? "Açılış bakiyesi veya bakiye düzeltmesi için Borç ya da Alacak seçin." :
     error === "amount" ? "Sıfırdan büyük bir tutar girin. Binlik ayırıcı kullanmayın ve en fazla dört ondalık basamak girin." :
+    error === "exchange-rate" ? "TCMB EUR kuru alınamadığı için hareket kaydedilemedi. Tekrar deneyin." :
     error === "origin" ? "Gönderim adresi doğrulanamadı. Uygulamayı giriş yaptığınız adres üzerinden açıp tekrar deneyin." :
     error ? "Formu yeniden gönderin." : null;
 
@@ -59,13 +61,16 @@ async function TransactionForm({ searchParams }: PageParams) {
           </div>
         </form>
       )}
+      <Suspense fallback={<p>Cari hareketler yükleniyor…</p>}>
+        <TransactionRecordsTable salesPersonId={user.id} />
+      </Suspense>
     </>
   );
 }
 
 export default function NewCariTransactionPage({ searchParams }: PageParams) {
   return (
-    <main className="mx-auto w-full max-w-2xl space-y-4 px-6 py-16">
+    <main className="mx-auto w-full max-w-3xl space-y-4 px-6 py-16">
       <Link href="/dashboard" className="underline">Personel paneli</Link>
       <h1 className="text-2xl font-semibold">Yeni cari hareket</h1>
       <Suspense fallback={<p>Yükleniyor…</p>}>

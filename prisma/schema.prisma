@@ -83,24 +83,29 @@ enum CariType {
   SUPPLIER
 }
 
+enum CariCurrency {
+  TRY
+  EUR
+}
+
 model Cari {
-  id            Int      @id @default(autoincrement())
-  code          String   @unique
+  id            Int          @id @default(autoincrement())
+  code          String       @unique
   type          CariType
   name          String
-  taxId         String?  @db.VarChar(11)
+  taxId         String?      @db.VarChar(11)
   taxOffice     String?
   email         String?
   phone         String?
   city          String?
   district      String?
-  currency      String   @default("TRY") @db.Char(3)
+  currency      CariCurrency @default(TRY)
   /// Customer risk limit in the account currency. Null means no limit.
-  riskLimit     Decimal? @db.Decimal(19, 4)
-  isActive      Boolean  @default(true)
+  riskLimit     Decimal?     @db.Decimal(19, 4)
+  isActive      Boolean      @default(true)
   salesPersonId Int?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
 
   /// Assignment must be restricted to users with the SALESPERSON role.
   salesPerson  User?             @relation(fields: [salesPersonId], references: [id], onDelete: SetNull)
@@ -131,17 +136,20 @@ enum CariTransactionApproval {
 }
 
 model CariTransaction {
-  id              Int                      @id @default(autoincrement())
-  cariCode        String
-  transactionType CariTransactionType
-  currency        String                   @db.Char(3)
-  createdAt       DateTime                 @default(now())
-  salesPersonId   Int?
-  amount          Decimal                  @db.Decimal(19, 4)
-  direction       CariTransactionDirection
-  approvalStatus  CariTransactionApproval  @default(NOT_REQUIRED)
-  decidedById     Int?
-  decidedAt       DateTime?
+  id               Int                      @id @default(autoincrement())
+  cariCode         String
+  transactionType  CariTransactionType
+  currency         String                   @db.Char(3)
+  createdAt        DateTime                 @default(now())
+  salesPersonId    Int?
+  amount           Decimal                  @db.Decimal(19, 4)
+  exchangeRate     Decimal?                 @db.Decimal(14, 8)
+  exchangeRateDate DateTime?                @db.Date
+  amountTry        Decimal?                 @db.Decimal(24, 2)
+  direction        CariTransactionDirection
+  approvalStatus   CariTransactionApproval  @default(NOT_REQUIRED)
+  decidedById      Int?
+  decidedAt        DateTime?
 
   cari        Cari  @relation(fields: [cariCode], references: [code], onDelete: Restrict, onUpdate: Cascade)
   /// Assignment must be restricted to users with the SALESPERSON role.
