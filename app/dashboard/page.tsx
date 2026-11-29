@@ -18,12 +18,19 @@ async function StaffDashboard() {
           <Link href="/dashboard/users" className="underline">Kullanıcı listesi</Link>
           <Link href="/dashboard/signup-requests" className="underline">Hesap başvuruları</Link>
           <Link href="/dashboard/cari-transactions/approvals" className="underline">Cari hareket onayları</Link>
+          <Link href="/dashboard/stock/movements" className="underline">Stok hareketleri</Link>
         </nav>
       )}
       {user.role === "SALESPERSON" && (
         <nav className="flex flex-wrap gap-4">
           <Link href="/dashboard/cari" className="underline">Cari kayıtları</Link>
           <Link href="/dashboard/cari-transactions/new" className="underline">Yeni cari hareket</Link>
+        </nav>
+      )}
+      {user.role === "WAREHOUSE" && (
+        <nav className="flex flex-wrap gap-4">
+          <Link href="/dashboard/stock" className="underline">Stok bilgi sayfası</Link>
+          <Link href="/dashboard/stock/operations" className="underline">Stok işlemleri</Link>
         </nav>
       )}
       <form action={signOut}>
